@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>NaoMio404 · Вход в студию</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font: 16px/1.5 Inter, "Segoe UI", system-ui, sans-serif;
+    background: #10121a;
+    color: #f2f1f8;
+    --card: #1b1d28;
+    --line: #343644;
+    --muted: #b0b1c6;
+    --mint: #a7f5d6;
+    --mint-ink: #142a23;
+    --warn: #ffbf69;
+    --err: #ffb5bb;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+    background: radial-gradient(circle at 50% 0%, #1d2133 0%, #10121a 60%);
+  }
+  .card {
+    width: min(520px, 100%);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 28px 26px;
+    box-shadow: 0 20px 60px #0007;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 18px;
+    font-weight: 750;
+    margin-bottom: 18px;
+  }
+  .brand i {
+    width: 24px;
+    height: 24px;
+    background: var(--mint);
+    border-radius: 6px;
+    box-shadow: inset -7px -7px 0 #439f81;
+    transform: rotate(-7deg);
+    flex: none;
+  }
+  .brand small { color: var(--muted); font-size: 14px; font-weight: 500; }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 12px/1.4 ui-monospace, "Cascadia Code", monospace;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--mint);
+    margin-bottom: 8px;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--mint);
+    box-shadow: 0 0 10px var(--mint);
+  }
+  .dot.offline { background: #7b7e96; box-shadow: none; }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 10px #ffbf6966; }
+  .dot.pulse { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.85); } }
+  h1 {
+    margin: 0 0 10px;
+    font-size: clamp(24px, 5vw, 30px);
+    line-height: 1.15;
+    letter-spacing: -.03em;
+  }
+  p { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+  .probes {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0;
+  }
+  .probe {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 13px;
+    background: #141620;
+    border: 1px solid #2b2d3b;
+    border-radius: 10px;
+    font-size: 14px;
+  }
+  .probe strong { font-weight: 600; }
+  .probe span { color: var(--muted); font-size: 13px; text-align: right; }
+  .probe.ok { border-color: #3f7e69; }
+  .probe.ok span { color: var(--mint); }
+  .probe.fail span { color: var(--err); }
+  .actions {
+    display: grid;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  button, a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 11px 15px;
+    border-radius: 10px;
+    border: 1px solid #444756;
+    background: #303340;
+    color: inherit;
+    font: 600 15px/1.2 inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color .15s ease, transform .1s ease;
+  }
+  button:hover, a.btn:hover { border-color: var(--mint); }
+  button:disabled { opacity: .5; cursor: default; }
+  .primary {
+    background: var(--mint);
+    color: var(--mint-ink);
+    border-color: transparent;
+  }
+  .primary:hover { border-color: #fff; }
+  .meta {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #292b38;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: #888ba3;
+  }
+  .meta a { color: var(--mint); text-decoration: none; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <i aria-hidden="true"></i>
+      <div>NaoMio404 <small>/ Студия слоя</small></div>
+    </div>
+    <div class="eyebrow"><span id="dot" class="dot pulse"></span><span id="badge">ПОДКЛЮЧЕНИЕ</span></div>
+    <h1 id="title">Ищем активную студию…</h1>
+    <p id="desc">Проверяем актуальные ссылки и подбираем ту, которая откроется быстрее в твоей сети.</p>
+
+    <div id="probes" class="probes" hidden></div>
+    <div id="actions" class="actions"></div>
+
+    <div class="meta">
+      <span id="updated">Ожидание данных…</span>
+      <span id="nextCheck"></span>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const DEFAULT_GIST_ID = "de705df4ca46bc3d1f9ab19d7130c9d4";
+  const DEFAULT_GIST_OWNER = "NaoMio404";
+  const GIST_FILE = "studio-links.json";
+
+  const params = new URLSearchParams(location.search);
+  const GIST_ID = (params.get('gist') || DEFAULT_GIST_ID || '').trim();
+  const GIST_OWNER = (params.get('owner') || DEFAULT_GIST_OWNER || '').trim();
+  const CHOOSE_ONLY = params.get('choose') === '1';
+
+  const ALLOWED_TUNNEL = /^https:\/\/[a-z0-9-]+\.(?:lhr\.life|lhr\.rocks|localhost\.run|trycloudflare\.com)$/i;
+  const LABELS = { ssh: 'Основная · localhost.run', cloudflare: 'Запасная · Cloudflare' };
+
+  const $ = id => document.getElementById(id);
+  const startedAt = Date.now();
+  let pollTimer = null;
+  let tickTimer = null;
+  let nextPollAt = 0;
+  let lastRunAt = 0;
+  let busy = false;
+  let redirected = false;
+
+  function setStatus(mode, badge, title, desc) {
+    $('dot').className = 'dot ' + mode;
+    $('badge').textContent = badge;
+    $('title').textContent = title;
+    $('desc').textContent = desc;
+  }
+
+  function formatUpdated(iso) {
+    if (!iso) return 'Нет данных о последнем запуске';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return 'Обновлено недавно';
+    return 'Обновлено: ' + d.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function validUrl(url) {
+    return typeof url === 'string' && ALLOWED_TUNNEL.test(url.trim()) ? url.trim() : '';
+  }
+
+  async function fetchState() {
+    if (!GIST_ID || GIST_ID.includes('__' + 'GIST_ID__')) {
+      throw new Error('Страница ещё не настроена: отсутствует Gist ID.');
+    }
+    let apiErr = null;
+    try {
+      const res = await fetch('https://api.github.com/gists/' + encodeURIComponent(GIST_ID), {
+        cache: 'no-store',
+        headers: { 'Accept': 'application/vnd.github+json' },
+        signal: AbortSignal.timeout(10000)
+      });
+      if (res.ok) {
+        const gist = await res.json();
+        const file = gist.files?.[GIST_FILE] || Object.values(gist.files || {})[0];
+        if (!file?.content) throw new Error('Файл ссылок в Gist пуст.');
+        return JSON.parse(file.content);
+      }
+      apiErr = new Error('GitHub API ответил ' + res.status);
+    } catch (e) {
+      apiErr = e;
+    }
+
+    if (GIST_OWNER) {
+      const rawUrl = 'https://gist.githubusercontent.com/' + encodeURIComponent(GIST_OWNER) + '/' +
+        encodeURIComponent(GIST_ID) + '/raw/' + encodeURIComponent(GIST_FILE) + '?t=' + Date.now();
+      const raw = await fetch(rawUrl, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      if (raw.ok) return await raw.json();
+    }
+    throw apiErr || new Error('Не удалось получить адрес студии с GitHub.');
+  }
+
+  async function probeTunnel(key, url, expectedInstance) {
+    const t0 = performance.now();
+    try {
+      const res = await fetch(url + '/health?t=' + Date.now(), {
+        mode: 'cors',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5500)
+      });
+      if (!res.ok) return { key, url, ok: false, reason: 'Код ' + res.status };
+      const data = await res.json();
+      if (!data || typeof data.instance !== 'string') return { key, url, ok: false, reason: 'Не студия' };
+      if (expectedInstance && data.instance !== expectedInstance) {
+        return { key, url, ok: false, reason: 'Устаревшая ссылка' };
+      }
+      return { key, url, ok: true, ms: Math.max(1, Math.round(performance.now() - t0)) };
+    } catch {
+      return { key, url, ok: false, reason: 'Не отвечает' };
+    }
+  }
+
+  function renderProbes(entries) {
+    const box = $('probes');
+    if (!entries.length) {
+      box.hidden = true;
+      box.replaceChildren();
+      return;
+    }
+    box.hidden = false;
+    box.replaceChildren(...entries.map(e => {
+      const row = document.createElement('div');
+      row.className = 'probe' + (e.state ? ' ' + e.state : '');
+      const name = document.createElement('strong');
+      name.textContent = LABELS[e.key] || e.key;
+      const st = document.createElement('span');
+      st.textContent = e.text;
+      row.append(name, st);
+      return row;
+    }));
+  }
+
+  function makeButton(label, onClick, primary = false) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = primary ? 'primary' : '';
+    b.textContent = label;
+    b.onclick = onClick;
+    return b;
+  }
+
+  function makeLink(label, href, primary = false) {
+    const a = document.createElement('a');
+    a.className = 'btn' + (primary ? ' primary' : '');
+    a.href = href;
+    a.rel = 'noopener';
+    a.textContent = label;
+    return a;
+  }
+
+  function clearPoll() {
+    clearTimeout(pollTimer);
+    clearInterval(tickTimer);
+    pollTimer = null;
+    tickTimer = null;
+    $('nextCheck').textContent = '';
+  }
+
+  function scheduleNextCheck() {
+    clearPoll();
+    if (redirected || document.hidden) return;
+    const elapsed = Date.now() - startedAt;
+    const waitMs = elapsed < 5 * 60 * 1000 ? 30000 : 90000;
+    nextPollAt = Date.now() + waitMs;
+    const updateCountdown = () => {
+      const left = Math.max(0, Math.ceil((nextPollAt - Date.now()) / 1000));
+      $('nextCheck').textContent = left > 0 ? 'Автопроверка через ' + left + ' с' : 'Проверяем…';
+    };
+    updateCountdown();
+    tickTimer = setInterval(updateCountdown, 1000);
+    pollTimer = setTimeout(() => check(), waitMs);
+  }
+
+  async function check(manual = false) {
+    if (busy || redirected) return;
+    busy = true;
+    lastRunAt = Date.now();
+    clearPoll();
+    if (manual) {
+      setStatus('pulse', 'ПРОВЕРКА', 'Проверяем статус студии…', 'Запрашиваем актуальные ссылки…');
+    }
+    $('actions').replaceChildren();
+
+    try {
+      const data = await fetchState();
+      $('updated').textContent = formatUpdated(data.updatedAt);
+
+      const candidates = [
+        { key: 'ssh', url: validUrl(data.ssh) },
+        { key: 'cloudflare', url: validUrl(data.cloudflare) }
+      ].filter(c => c.url);
+
+      if (!data.online || !candidates.length) {
+        renderProbes([]);
+        setStatus(
+          'offline',
+          'ОФФЛАЙН',
+          'Студия NaoMio404 сейчас не запущена',
+          'Когда стример откроет NaoMio Studio и включит доступ, эта страница автоматически перенаправит тебя в панель.'
+        );
+        $('actions').replaceChildren(makeButton('Проверить сейчас', () => check(true), true));
+        scheduleNextCheck();
+        return;
+      }
+
+      setStatus(
+        'pulse',
+        'ПОИСК МАРШРУТА',
+        'Подбираем рабочую ссылку…',
+        'Проверяем доступность туннелей из твоей сети. Это займёт пару секунд.'
+      );
+      const probeRows = candidates.map(c => ({ key: c.key, state: '', text: 'Проверка…' }));
+      renderProbes(probeRows);
+
+      let winner = null;
+      const results = await Promise.all(candidates.map(async (c, idx) => {
+        const res = await probeTunnel(c.key, c.url, data.instance);
+        probeRows[idx] = {
+          key: c.key,
+          state: res.ok ? 'ok' : 'fail',
+          text: res.ok ? 'Доступна · ' + res.ms + ' мс' : res.reason
+        };
+        renderProbes(probeRows);
+        if (res.ok && !winner && !CHOOSE_ONLY) {
+          winner = res;
+          redirected = true;
+          clearPoll();
+          setStatus('pulse', 'ГОТОВО', 'Открываем студию…', 'Подключились через ' + LABELS[res.key] + ' (' + res.ms + ' мс).');
+          $('actions').replaceChildren(makeLink('Перейти в студию', res.url, true));
+          location.replace(res.url);
+        }
+        return res;
+      }));
+
+      if (redirected) return;
+
+      const working = results.filter(r => r.ok);
+      if (working.length) {
+        setStatus('ok', 'ОНЛАЙН', 'Студия запущена', 'Выбери ссылку для входа:');
+        $('actions').replaceChildren(
+          ...working.map((r, i) => makeLink('Открыть: ' + LABELS[r.key] + ' (' + r.ms + ' мс)', r.url, i === 0)),
+          makeButton('Проверить ещё раз', () => check(true))
+        );
+        return;
+      }
+
+      const ageMs = data.updatedAt ? Date.now() - new Date(data.updatedAt).getTime() : 0;
+      const probablyOffline = ageMs > 8 * 60 * 60 * 1000;
+      setStatus(
+        probablyOffline ? 'offline' : 'warn',
+        probablyOffline ? 'НЕТ ОТВЕТА' : 'НУЖНА ПРОВЕРКА',
+        probablyOffline ? 'Студия сейчас не отвечает' : 'Не удалось подключиться автоматически',
+        probablyOffline
+          ? 'Возможно, стрим уже закончился и программа закрыта. Страница проверит статус ещё раз автоматически.'
+          : 'Туннели не ответили с твоего устройства — возможно, для них нужен или мешает VPN. Можешь попробовать открыть ссылки вручную:'
+      );
+      $('actions').replaceChildren(
+        ...candidates.map((c, i) => makeLink('Открыть вручную: ' + LABELS[c.key], c.url, !probablyOffline && i === 0)),
+        makeButton('Повторить проверку', () => check(true), probablyOffline)
+      );
+      scheduleNextCheck();
+    } catch (err) {
+      renderProbes([]);
+      setStatus(
+        'warn',
+        'ОШИБКА',
+        'Не удалось проверить статус',
+        err.message || 'Проверь подключение к интернету и попробуй снова.'
+      );
+      $('actions').replaceChildren(makeButton('Повторить', () => check(true), true));
+      scheduleNextCheck();
+    } finally {
+      busy = false;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearPoll();
+    } else if (!redirected && Date.now() - lastRunAt > 8000) {
+      check();
+    } else if (!redirected) {
+      scheduleNextCheck();
+    }
+  });
+
+  check();
+})();
+</script>
+</body>
+</html>

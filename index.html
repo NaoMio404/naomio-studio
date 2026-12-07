@@ -177,7 +177,7 @@
   const GIST_OWNER = (params.get('owner') || DEFAULT_GIST_OWNER || '').trim();
   const CHOOSE_ONLY = params.get('choose') === '1';
 
-  const ALLOWED_TUNNEL = /^https:\/\/[a-z0-9-]+\.(?:lhr\.life|lhr\.rocks|localhost\.run|trycloudflare\.com)$/i;
+  const ALLOWED_TUNNEL = /^https:\/\/(?:[a-z0-9-]+\.)+(?:lhr\.life|lhr\.rocks|localhost\.run|trycloudflare\.com)$/i;
   const LABELS = { ssh: 'Основная · localhost.run', cloudflare: 'Запасная · Cloudflare' };
 
   const $ = id => document.getElementById(id);
